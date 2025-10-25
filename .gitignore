@@ -1,0 +1,20 @@
+# Rust
+/Rust_for_todoapp/target/
+*.pdb
+
+# Flutter
+/flutter_application/flutter_application_apps/.dart_tool/
+/flutter_application/flutter_application_apps/build/
+/flutter_application/flutter_application_apps/.flutter-plugins
+/flutter_application/flutter_application_apps/.flutter-plugins-dependencies
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
