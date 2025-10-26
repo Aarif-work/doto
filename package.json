@@ -1,12 +1,14 @@
 {
   "name": "todo-app",
   "version": "1.0.0",
-  "description": "A modern todo list application with Google OAuth and local storage",
+  "description": "A modern todo list application with Google OAuth and Turso database",
   "main": "index.html",
+  "type": "module",
   "scripts": {
     "start": "python -m http.server 3000",
     "serve": "npx serve .",
-    "dev": "npx live-server ."
+    "dev": "vercel dev",
+    "build": "echo 'No build step required'"
   },
   "keywords": [
     "todo",
@@ -14,7 +16,8 @@
     "google-oauth",
     "material-design",
     "vanilla-js",
-    "local-storage"
+    "turso",
+    "vercel"
   ],
   "author": "Your Name",
   "license": "MIT",
@@ -23,8 +26,12 @@
     "url": "https://github.com/yourusername/todo-app.git"
   },
   "homepage": "https://yourusername.github.io/todo-app",
+  "dependencies": {
+    "@libsql/client": "^0.4.0"
+  },
   "devDependencies": {
     "live-server": "^1.2.2",
-    "serve": "^14.2.1"
+    "serve": "^14.2.1",
+    "vercel": "^32.0.0"
   }
 }

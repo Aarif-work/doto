@@ -14,7 +14,10 @@ class TodoApp {
     bindEvents() {
         // Welcome screen
         document.getElementById('get-started-btn').addEventListener('click', () => {
-            this.showScreen('auth-screen');
+            this.currentUser = { user_id: 'default_user', name: 'User' };
+            document.getElementById('username-title').textContent = `${this.currentUser.name}'s Todo Lists`;
+            this.loadTodoLists();
+            this.showScreen('home-screen');
         });
 
         // Auth screen
@@ -27,14 +30,14 @@ class TodoApp {
             this.showModal('info-modal');
         });
 
-        document.getElementById('new-list-input').addEventListener('keypress', (e) => {
+        document.getElementById('new-list-input').addEventListener('keypress', async (e) => {
             if (e.key === 'Enter') {
-                this.addList();
+                await this.addList();
             }
         });
 
-        document.getElementById('add-list-btn').addEventListener('click', () => {
-            this.addList();
+        document.getElementById('add-list-btn').addEventListener('click', async () => {
+            await this.addList();
         });
 
         // Modals
@@ -102,11 +105,11 @@ class TodoApp {
         }
     }
 
-    loadTodoLists() {
+    async loadTodoLists() {
         if (!this.currentUser) return;
 
         try {
-            const lists = window.storageService.getUserLists(this.currentUser.user_id);
+            const lists = await window.apiService.getUserLists(this.currentUser.user_id);
             this.todoLists = lists;
             this.renderTodoLists();
         } catch (error) {
@@ -173,23 +176,23 @@ class TodoApp {
         const taskInput = listEl.querySelector('.task-input');
         const addTaskBtn = listEl.querySelector('.add-task-btn');
         
-        taskInput.addEventListener('keypress', (e) => {
+        taskInput.addEventListener('keypress', async (e) => {
             if (e.key === 'Enter') {
-                this.addTask(listIndex, taskInput.value.trim());
+                await this.addTask(listIndex, taskInput.value.trim());
                 taskInput.value = '';
             }
         });
 
-        addTaskBtn.addEventListener('click', () => {
-            this.addTask(listIndex, taskInput.value.trim());
+        addTaskBtn.addEventListener('click', async () => {
+            await this.addTask(listIndex, taskInput.value.trim());
             taskInput.value = '';
         });
 
         // Bind task events
         listEl.querySelectorAll('.task-checkbox').forEach(checkbox => {
-            checkbox.addEventListener('change', (e) => {
+            checkbox.addEventListener('change', async (e) => {
                 const taskIndex = parseInt(e.target.dataset.taskIndex);
-                this.toggleTask(listIndex, taskIndex);
+                await this.toggleTask(listIndex, taskIndex);
             });
         });
 
@@ -218,14 +221,14 @@ class TodoApp {
         `;
     }
 
-    addList() {
+    async addList() {
         const input = document.getElementById('new-list-input');
         const title = input.value.trim();
         
         if (!title || !this.currentUser) return;
 
         try {
-            const newList = window.storageService.createList(this.currentUser.user_id, title);
+            const newList = await window.apiService.createList(this.currentUser.user_id, title);
             this.todoLists.push(newList);
             this.renderTodoLists();
             input.value = '';
@@ -235,15 +238,18 @@ class TodoApp {
         }
     }
 
-    addTask(listIndex, taskText) {
-        if (!taskText || !this.todoLists[listIndex]) return;
+    async addTask(listIndex, taskText) {
+        if (!taskText || !this.todoLists[listIndex] || !this.currentUser) return;
 
         try {
             const list = this.todoLists[listIndex];
-            const newTask = window.storageService.createTodo(this.currentUser.user_id, list.id, taskText);
+            const newTask = await window.apiService.createTodo(list.id, taskText);
             if (newTask) {
-                this.todoLists[listIndex].todos.push(newTask);
-                this.renderTodoLists();
+                // Reload the lists to ensure consistency
+                await this.loadTodoLists();
+                this.showSnackbar('Task added successfully', 'success');
+            } else {
+                this.showSnackbar('Failed to add task', 'error');
             }
         } catch (error) {
             console.error('Error adding task:', error);
@@ -251,18 +257,17 @@ class TodoApp {
         }
     }
 
-    toggleTask(listIndex, taskIndex) {
+    async toggleTask(listIndex, taskIndex) {
         const task = this.todoLists[listIndex].todos[taskIndex];
-        const newCompleted = task.status !== 'completed';
+        const newStatus = task.status !== 'completed' ? 'completed' : 'pending';
         
         try {
-            window.storageService.updateTodo(
-                this.currentUser.user_id,
+            await window.apiService.updateTodo(
                 task.id, 
                 task.title || task.description, 
-                newCompleted
+                newStatus
             );
-            this.todoLists[listIndex].todos[taskIndex].status = newCompleted ? 'completed' : 'pending';
+            this.todoLists[listIndex].todos[taskIndex].status = newStatus;
             this.renderTodoLists();
         } catch (error) {
             console.error('Error updating task:', error);
@@ -278,9 +283,9 @@ class TodoApp {
         document.getElementById('delete-message').textContent = 
             `Are you sure you want to delete "${title}" and all its tasks?`;
         
-        this.currentDeleteAction = () => {
+        this.currentDeleteAction = async () => {
             try {
-                window.storageService.deleteList(this.currentUser.user_id, list.id);
+                await window.apiService.deleteList(this.currentUser.user_id, list.id);
                 this.todoLists.splice(listIndex, 1);
                 this.renderTodoLists();
                 this.hideModal('delete-modal');
@@ -301,9 +306,9 @@ class TodoApp {
         document.getElementById('delete-message').textContent = 
             `Are you sure you want to delete "${taskText}"?`;
         
-        this.currentDeleteAction = () => {
+        this.currentDeleteAction = async () => {
             try {
-                window.storageService.deleteTodo(this.currentUser.user_id, task.id);
+                await window.apiService.deleteTodo(task.id);
                 this.todoLists[listIndex].todos.splice(taskIndex, 1);
                 this.renderTodoLists();
                 this.hideModal('delete-modal');

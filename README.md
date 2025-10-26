@@ -1,11 +1,12 @@
 # Todo App
 
-A modern, responsive todo list application with Google OAuth authentication and local storage.
+A modern, responsive todo list application with Google OAuth authentication and Turso database backend.
 
 ## Features
 
 - **Google OAuth Integration** - Secure sign-in with Google accounts
-- **Local Storage** - All data persists locally in browser storage
+- **Turso Database** - Cloud SQLite database for data persistence
+- **Serverless Backend** - Node.js API endpoints deployed on Vercel
 - **Material Design UI** - Beautiful gradient design matching Flutter Material Design
 - **Responsive Layout** - Works on desktop and mobile devices
 - **Real-time Updates** - Instant UI updates for all operations
@@ -15,13 +16,22 @@ A modern, responsive todo list application with Google OAuth authentication and 
 ```
 dotoapp/
 ├── index.html          # Main HTML file
+├── api/                # Serverless functions for Vercel
+│   ├── db.js           # Database connection and schema
+│   ├── auth.js         # User authentication endpoint
+│   ├── lists.js        # Todo lists CRUD operations
+│   └── todos.js        # Individual todos CRUD operations
 ├── css/
 │   └── styles.css      # All styling and Material Design components
 ├── js/
 │   ├── auth.js         # Google OAuth authentication service
-│   ├── storage.js      # Local storage management
+│   ├── storage.js      # Local storage management (legacy)
+│   ├── api.js          # API service for backend communication
 │   └── app.js          # Main application logic and UI management
 ├── assets/             # Static assets (images, icons, etc.)
+├── vercel.json         # Vercel deployment configuration
+├── package.json        # Node.js dependencies and scripts
+├── .env.example        # Environment variables template
 ├── .gitignore          # Git ignore rules
 └── README.md           # This file
 ```
@@ -34,22 +44,37 @@ dotoapp/
    cd dotoapp
    ```
 
-2. **Serve the application**
-   
-   Using Python:
+2. **Install dependencies**
    ```bash
-   python -m http.server 3000
+   npm install
    ```
-   
-   Using Node.js:
-   ```bash
-   npx serve .
-   ```
-   
-   Using any other static file server of your choice.
 
-3. **Open in browser**
+3. **Set up environment variables**
+   - Copy `.env.example` to `.env.local`
+   - Add your Turso database credentials:
+     ```
+     TURSO_URL=your_turso_database_url
+     TURSO_TOKEN=your_turso_auth_token
+     ```
+
+4. **Run locally**
+   ```bash
+   npm run dev
+   ```
+
+5. **Open in browser**
    Navigate to `http://localhost:3000`
+
+## Deployment
+
+1. **Deploy to Vercel**
+   ```bash
+   vercel --prod
+   ```
+
+2. **Set environment variables in Vercel**
+   - Go to your Vercel dashboard
+   - Add `TURSO_URL` and `TURSO_TOKEN` in the Environment Variables section
 
 ## Usage
 
@@ -62,10 +87,10 @@ dotoapp/
 
 ## Technical Details
 
-- **No Backend Required** - Fully client-side application
-- **Local Storage** - Data persists between browser sessions
+- **Serverless Backend** - Node.js API endpoints on Vercel
+- **Turso Database** - Cloud SQLite database for data persistence
 - **Google Identity Services** - Modern OAuth 2.0 implementation
-- **Vanilla JavaScript** - No frameworks or dependencies
+- **Vanilla JavaScript** - No frontend frameworks or dependencies
 - **CSS Grid & Flexbox** - Modern responsive layout
 - **Material Design** - Google's design system implementation
 
@@ -82,10 +107,17 @@ The application is built with vanilla HTML, CSS, and JavaScript for maximum comp
 
 ### Key Components
 
+**Frontend:**
 - **AuthService** - Handles Google OAuth flow
-- **LocalStorageService** - Manages data persistence
+- **ApiService** - Manages backend API communication
 - **TodoApp** - Main application controller
 - **Material Design CSS** - Faithful recreation of Flutter Material Design
+
+**Backend:**
+- **Database Schema** - Users, lists, and todos tables in Turso
+- **Auth API** - User authentication and registration
+- **Lists API** - CRUD operations for todo lists
+- **Todos API** - CRUD operations for individual tasks
 
 ## License
 

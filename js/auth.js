@@ -11,7 +11,8 @@ class AuthService {
         
         google.accounts.id.initialize({
             client_id: this.googleClientId,
-            callback: this.handleCredentialResponse.bind(this)
+            callback: this.handleCredentialResponse.bind(this),
+            ux_mode: 'popup'
         });
     }
 
@@ -28,22 +29,35 @@ class AuthService {
         });
     }
 
-    handleCredentialResponse(response) {
+    async handleCredentialResponse(response) {
         // Decode JWT token to get user info
         const userInfo = this.parseJwt(response.credential);
-        this.currentUser = {
-            user_id: Math.abs(userInfo.email.split('').reduce((a, b) => {
-                a = ((a << 5) - a) + b.charCodeAt(0);
-                return a & a;
-            }, 0)) % 1000000,
-            email: userInfo.email,
-            name: userInfo.name || userInfo.email.split('@')[0],
-            picture_url: userInfo.picture || '',
-            google_id: userInfo.sub
-        };
         
-        if (this.onSignInSuccess) {
-            this.onSignInSuccess(this.currentUser);
+        try {
+            const apiResponse = await fetch('/api/auth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: userInfo.email,
+                    name: userInfo.name || userInfo.email.split('@')[0],
+                    google_id: userInfo.sub,
+                    picture_url: userInfo.picture || ''
+                })
+            });
+            
+            if (apiResponse.ok) {
+                this.currentUser = await apiResponse.json();
+                if (this.onSignInSuccess) {
+                    this.onSignInSuccess(this.currentUser);
+                }
+            } else {
+                throw new Error('Authentication failed');
+            }
+        } catch (error) {
+            console.error('Auth error:', error);
+            if (this.onSignInError) {
+                this.onSignInError(error);
+            }
         }
     }
 
@@ -67,6 +81,7 @@ class AuthService {
                     const client = google.accounts.oauth2.initTokenClient({
                         client_id: this.googleClientId,
                         scope: 'email profile openid',
+                        ux_mode: 'popup',
                         callback: async (tokenResponse) => {
                             if (tokenResponse.access_token) {
                                 try {
@@ -77,18 +92,23 @@ class AuthService {
                                     });
                                     const userInfo = await response.json();
                                     
-                                    this.currentUser = {
-                                        user_id: Math.abs(userInfo.email.split('').reduce((a, b) => {
-                                            a = ((a << 5) - a) + b.charCodeAt(0);
-                                            return a & a;
-                                        }, 0)) % 1000000,
-                                        email: userInfo.email,
-                                        name: userInfo.name || userInfo.email.split('@')[0],
-                                        picture_url: userInfo.picture || '',
-                                        google_id: userInfo.id
-                                    };
+                                    const authResponse = await fetch('/api/auth', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            email: userInfo.email,
+                                            name: userInfo.name || userInfo.email.split('@')[0],
+                                            google_id: userInfo.id,
+                                            picture_url: userInfo.picture || ''
+                                        })
+                                    });
                                     
-                                    resolve(this.currentUser);
+                                    if (authResponse.ok) {
+                                        this.currentUser = await authResponse.json();
+                                        resolve(this.currentUser);
+                                    } else {
+                                        throw new Error('Authentication failed');
+                                    }
                                 } catch (error) {
                                     reject(error);
                                 }
